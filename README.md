@@ -1,6 +1,6 @@
 # Payroll Calculator: CI/CD Practice
 
-A small Python project built to practice setting up a CI/CD pipeline with GitHub Actions. Every push and pull request to `main` automatically runs the unit test suite on an Ubuntu runner.
+A small Python project built to practice setting up a CI/CD pipeline with GitHub Actions. Every push and pull request to `main` automatically runs the unit test suite, and successful pushes to `main` deploy a live calculator page to GitHub Pages.
 
 ## What it does
 
@@ -17,7 +17,9 @@ Both functions validate their inputs and raise `ValueError` on negative values o
 payroll-ci-cd-practice/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml          # GitHub Actions CI pipeline
+│       └── ci.yml          # GitHub Actions CI/CD pipeline
+├── site/
+│   └── index.html          # Calculator page deployed to GitHub Pages
 ├── tests/
 │   └── test_payroll.py     # Unit tests (pytest)
 ├── payroll.py              # Payroll calculation logic
@@ -35,14 +37,24 @@ pytest -v
 
 ## CI/CD pipeline
 
-The workflow in `.github/workflows/ci.yml` triggers on every push and pull request to `main` and performs the following steps:
+The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
 
-1. Checks out the repository.
-2. Sets up Python 3.12.
-3. Installs pytest.
-4. Runs the full test suite with `pytest -v`.
+1. **test**: checks out the repo, sets up Python 3.12, installs pytest, and runs the full test suite with `pytest -v`.
+2. **deploy**: runs only if `test` passes and only on `main`. It publishes the `site/` folder to GitHub Pages.
 
-If any test fails, the pipeline fails and the commit is flagged on GitHub, which keeps broken code out of `main`.
+If any test fails, the deploy job is skipped and the live site keeps serving the last working version. That is the core CI/CD mechanic: broken code never reaches production.
+
+## GitHub Pages setup
+
+One-time configuration required before the deploy job can publish:
+
+1. The repository must be **public** (GitHub Pages requires a public repo on free accounts).
+2. Go to **Settings → Pages**.
+3. Under "Build and deployment", set **Source: GitHub Actions**.
+
+Do **not** select "Deploy from a branch". That option serves a branch's files directly with no pipeline in between, so nothing would gate the deployment. Choosing "GitHub Actions" tells Pages to accept deployments only from workflow runs that use `actions/deploy-pages`, which is what our `deploy` job does after tests pass.
+
+The live site is published at `https://<username>.github.io/payroll-ci-cd-practice/`.
 
 ## Example
 
