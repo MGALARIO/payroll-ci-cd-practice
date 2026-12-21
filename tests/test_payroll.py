@@ -3,6 +3,7 @@ Unit tests for payroll.py executed automatically by GitHub Actions CI.
 """
 
 import pytest
+
 from payroll import calculate_gross_pay, calculate_net_pay
 
 

@@ -39,10 +39,12 @@ pytest -v
 
 The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
 
-1. **test**: checks out the repo, sets up Python 3.12, then runs three checks:
+1. **test**: checks out the repo, sets up Python 3.12 (with pip caching for speed), then runs five checks:
+   - `ruff check .`: linting, catches style violations, unused imports, and obvious bugs.
+   - `bandit -r .`: security linting, scans for insecure code patterns (eval, hardcoded secrets). The `tests/` folder is excluded since it legitimately uses `assert`.
    - `pip-audit -r requirements.txt`: fails if any dependency has a known vulnerability (CVE).
    - `pytest -v --cov=payroll --cov-report=term-missing`: runs the full test suite and reports coverage (currently ~87% of `payroll.py`).
-   - `needs: test` on the next job means any failed audit or test stops the pipeline here.
+   - `needs: test` on the next job means any failed check stops the pipeline here.
 2. **deploy**: runs only if `test` passes and only on `main`. It publishes the `docs/` folder to GitHub Pages.
 
 If any test fails, the deploy job is skipped and the live site keeps serving the last working version. That is the core CI/CD mechanic: broken code never reaches production.
@@ -62,6 +64,26 @@ The checks a pipeline gates on are not limited to tests. The same pattern common
 - **Dependency auditing** (e.g., pip-audit): fails on dependencies with known vulnerabilities. Included in this project's `test` job.
 - **Coverage reporting** (e.g., pytest-cov): measures what percentage of the code the tests exercise. Included in this project's `test` job.
 - **Static analysis** (e.g., SonarQube): detects bugs, code smells, duplication, and security hotspots. Requires an external SonarQube server plus `SONAR_TOKEN` and `SONAR_HOST_URL` secrets, so it is not wired up here.
+- **Linting and security linting** (e.g., ruff, bandit): static checks for style and insecure patterns. Both included in this project's `test` job.
+
+## Types of testing used before deploying
+
+A seasoned developer rarely relies on one kind of check. Common layers, roughly in the order they run in a pipeline:
+
+| Type | What it verifies | Where it runs | In this project? |
+|---|---|---|---|
+| **Static checks** (lint, types, SAST) | Code is well-formed and has no obvious bugs or insecure patterns, without executing it | Every push/PR | Yes: ruff, bandit |
+| **Dependency & secret scanning** | No known-vulnerable packages, no leaked credentials in history | Every push/PR | Yes: pip-audit. No: gitleaks |
+| **Unit tests** | Individual functions return correct outputs for given inputs | Every push/PR | Yes: pytest |
+| **Integration tests** | Components work together (app + database, service + service) | Every merge or on staging | No |
+| **Contract tests** | APIs honor the agreements other services expect (e.g., Pact) | Every merge | No |
+| **End-to-end (E2E) tests** | Real user flows work through the actual UI (Playwright, Selenium, Cypress) | Before release, slower | No |
+| **Smoke tests** | The deployed app is alive and its core paths respond | Right after deploy | No |
+| **Regression tests** | Old bugs do not come back. In practice this is the accumulated unit suite re-run on every change | Every push/PR | Yes, implicitly |
+| **Performance / load / stress** | Response times, throughput, and breaking point under traffic (k6, JMeter, Locust) | Before big releases, scheduled | No |
+| **Acceptance / UAT** | The feature satisfies business requirements; humans verify | Before release sign-off | No |
+
+The first few layers run on every push and are cheap and fast. E2E, load, and acceptance testing are slower and more expensive, so they typically run on staging or before major releases rather than on every commit.
 
 This was verified live in the run history: a deliberately broken commit failed the `test` job, `deploy` was skipped, and the site kept serving the last working version until the fix was pushed.
 
