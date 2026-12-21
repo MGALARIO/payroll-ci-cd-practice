@@ -18,7 +18,7 @@ payroll-ci-cd-practice/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml          # GitHub Actions CI/CD pipeline
-├── site/
+├── docs/
 │   └── index.html          # Calculator page deployed to GitHub Pages
 ├── tests/
 │   └── test_payroll.py     # Unit tests (pytest)
@@ -46,13 +46,12 @@ If any test fails, the deploy job is skipped and the live site keeps serving the
 
 ## GitHub Pages setup
 
-One-time configuration required before the deploy job can publish:
+The repository must be **public** (GitHub Pages requires a public repo on free accounts). Then go to **Settings → Pages** and pick a source:
 
-1. The repository must be **public** (GitHub Pages requires a public repo on free accounts).
-2. Go to **Settings → Pages**.
-3. Under "Build and deployment", set **Source: GitHub Actions**.
+- **GitHub Actions** (the CI/CD way): Pages accepts deployments only from workflow runs that use `actions/deploy-pages`. Our `deploy` job publishes `docs/` this way, gated on `test` passing. This is the mode that demonstrates broken code never reaching production.
+- **Deploy from a branch** (the simple way): GitHub serves a folder directly from the branch with no pipeline in between. Select branch `main`, folder `/docs`. Every merge to `main` goes live immediately, tested or not.
 
-Do **not** select "Deploy from a branch". That option serves a branch's files directly with no pipeline in between, so nothing would gate the deployment. Choosing "GitHub Actions" tells Pages to accept deployments only from workflow runs that use `actions/deploy-pages`, which is what our `deploy` job does after tests pass.
+Use "Deploy from a branch" if Actions is unavailable on the account. Use "GitHub Actions" for the full gated pipeline.
 
 The live site is published at `https://<username>.github.io/payroll-ci-cd-practice/`.
 
