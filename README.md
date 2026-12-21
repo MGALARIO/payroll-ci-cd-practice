@@ -39,7 +39,10 @@ pytest -v
 
 The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
 
-1. **test**: checks out the repo, sets up Python 3.12, installs pytest, and runs the full test suite with `pytest -v`.
+1. **test**: checks out the repo, sets up Python 3.12, then runs three checks:
+   - `pip-audit -r requirements.txt`: fails if any dependency has a known vulnerability (CVE).
+   - `pytest -v --cov=payroll --cov-report=term-missing`: runs the full test suite and reports coverage (currently ~87% of `payroll.py`).
+   - `needs: test` on the next job means any failed audit or test stops the pipeline here.
 2. **deploy**: runs only if `test` passes and only on `main`. It publishes the `docs/` folder to GitHub Pages.
 
 If any test fails, the deploy job is skipped and the live site keeps serving the last working version. That is the core CI/CD mechanic: broken code never reaches production.
@@ -53,7 +56,12 @@ Two honest limits of the safeguard:
 - It only checks what the tests check. CI does not judge correctness; it replays your assertions. Behavior nobody wrote a check for can break silently and still deploy, so the safeguard is only as strong as the test coverage.
 - `needs: test` skips deployment on failure, but does not by itself block a merge to `main`. For that, add a branch protection rule requiring the `test` check to pass.
 
-The checks a pipeline gates on are not limited to tests. The same pattern commonly also runs builds (does the code compile or package?), linters (style violations), type checkers, and security scans.
+The checks a pipeline gates on are not limited to tests. The same pattern commonly also runs builds (does the code compile or package?), linters (style violations), type checkers, and security scans. A fuller "security and quality" pipeline might add dedicated jobs such as:
+
+- **Secret scanning** (e.g., gitleaks): scans the full git history for accidentally committed API keys, passwords, or tokens.
+- **Dependency auditing** (e.g., pip-audit): fails on dependencies with known vulnerabilities. Included in this project's `test` job.
+- **Coverage reporting** (e.g., pytest-cov): measures what percentage of the code the tests exercise. Included in this project's `test` job.
+- **Static analysis** (e.g., SonarQube): detects bugs, code smells, duplication, and security hotspots. Requires an external SonarQube server plus `SONAR_TOKEN` and `SONAR_HOST_URL` secrets, so it is not wired up here.
 
 This was verified live in the run history: a deliberately broken commit failed the `test` job, `deploy` was skipped, and the site kept serving the last working version until the fix was pushed.
 
