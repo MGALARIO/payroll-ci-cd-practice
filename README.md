@@ -89,6 +89,16 @@ The first few layers run on every push and are cheap and fast. E2E, load, and ac
 
 This was verified live in the run history: a deliberately broken commit failed the `test` job, `deploy` was skipped, and the site kept serving the last working version until the fix was pushed.
 
+## Tools detect, humans fix
+
+These tools do not repair anything. Their value is when they catch the problem: a bug found by CI on push costs minutes, the same bug found in production costs a rollback and user trust. The loop is: tool detects, gate blocks, human fixes, tool re-verifies, deploy proceeds.
+
+A few nuances:
+
+- Some tools auto-fix mechanical issues: `ruff --fix` rewrites code, formatters reformat, Dependabot opens PRs bumping vulnerable dependencies. Judgment calls stay with the developer.
+- The gate prevents rather than repairs: a skipped deploy does not fix the bug, it keeps the bug out of production.
+- Tools shorten the fix loop: SonarQube reports the exact file, line, rule, and an effort estimate. They do the diagnosis; you write the prescription.
+
 ## GitHub Pages setup
 
 The repository must be **public** (GitHub Pages requires a public repo on free accounts). Then go to **Settings → Pages** and pick a source:
