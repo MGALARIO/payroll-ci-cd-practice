@@ -13,7 +13,7 @@ def calculate_gross_pay(hours_worked: float, hourly_rate: float) -> float:
 
     regular_pay = 40 * hourly_rate
     overtime_hours = hours_worked - 40
-    overtime_pay = overtime_hours * (hourly_rate * 1.5)
+    overtime_pay = overtime_hours * (hourly_rate * 2)
     return round(regular_pay + overtime_pay, 2)
 
 
