@@ -44,6 +44,19 @@ The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
 
 If any test fails, the deploy job is skipped and the live site keeps serving the last working version. That is the core CI/CD mechanic: broken code never reaches production.
 
+## CI as a safeguard
+
+CI is a safeguard: it automatically verifies that every change still works before it gets trusted. The "continuous" part means it runs on every push, so bugs get caught at the moment they are introduced, not weeks later. The tests are the specification of correct behavior: `test_overtime_gross_pay` asserts that 45 hours at 200/hr must equal 9500, so when the overtime multiplier was changed from 1.5x to 2x, the suite caught it even though the code still ran and produced a plausible-looking number (10000).
+
+Two honest limits of the safeguard:
+
+- It only checks what the tests check. CI does not judge correctness; it replays your assertions. Behavior nobody wrote a check for can break silently and still deploy, so the safeguard is only as strong as the test coverage.
+- `needs: test` skips deployment on failure, but does not by itself block a merge to `main`. For that, add a branch protection rule requiring the `test` check to pass.
+
+The checks a pipeline gates on are not limited to tests. The same pattern commonly also runs builds (does the code compile or package?), linters (style violations), type checkers, and security scans.
+
+This was verified live in the run history: a deliberately broken commit failed the `test` job, `deploy` was skipped, and the site kept serving the last working version until the fix was pushed.
+
 ## GitHub Pages setup
 
 The repository must be **public** (GitHub Pages requires a public repo on free accounts). Then go to **Settings → Pages** and pick a source:
