@@ -40,7 +40,7 @@ pytest -v
 The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
 
 1. **test**: checks out the repo, sets up Python 3.12, installs pytest, and runs the full test suite with `pytest -v`.
-2. **deploy**: runs only if `test` passes and only on `main`. It publishes the `site/` folder to GitHub Pages.
+2. **deploy**: runs only if `test` passes and only on `main`. It publishes the `docs/` folder to GitHub Pages.
 
 If any test fails, the deploy job is skipped and the live site keeps serving the last working version. That is the core CI/CD mechanic: broken code never reaches production.
 
