@@ -13,6 +13,9 @@
       color: #1a1a1a;
     }
     h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.05rem; margin-top: 1.75rem; }
+    ul { padding-left: 1.25rem; color: #444; }
+    li { margin: 0.25rem 0; }
     label { display: block; margin-top: 1rem; font-weight: 600; }
     input {
       width: 100%;
@@ -58,6 +61,23 @@
   <button onclick="calculate()">Calculate</button>
 
   <div id="result"></div>
+
+  <h2>How it works</h2>
+  <ul>
+    <li>Up to 40 hours: gross pay = hours x rate</li>
+    <li>Over 40 hours: extra hours are paid at 1.5x the rate</li>
+    <li>Net pay = gross pay minus the tax percentage</li>
+    <li>Negative inputs show an error instead of a result</li>
+  </ul>
+
+  <h2>Worked example</h2>
+  <p>The defaults (45 hours, rate 200, tax 10%) give:</p>
+  <ul>
+    <li>Regular pay: 40 x 200 = 8000</li>
+    <li>Overtime pay: 5 x 300 = 1500</li>
+    <li>Gross pay: 9500</li>
+    <li>Net pay: 9500 x 0.90 = 8550</li>
+  </ul>
 
   <script>
     // Same logic as payroll.py
