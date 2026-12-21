@@ -24,6 +24,7 @@ payroll-ci-cd-practice/
 │   └── test_payroll.py     # Unit tests (pytest)
 ├── payroll.py              # Payroll calculation logic
 ├── pytest.ini              # pytest configuration
+├── sonar-project.properties # SonarQube Cloud analysis config
 ├── requirements.txt        # Project dependencies
 └── README.md
 ```
@@ -37,7 +38,7 @@ pytest -v
 
 ## CI/CD pipeline
 
-The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
+The workflow in `.github/workflows/ci.yml` has three jobs chained by `needs`:
 
 1. **test**: checks out the repo, sets up Python 3.12 (with pip caching for speed), then runs five checks:
    - `ruff check .`: linting, catches style violations, unused imports, and obvious bugs.
@@ -45,7 +46,8 @@ The workflow in `.github/workflows/ci.yml` has two jobs gated by `needs`:
    - `pip-audit -r requirements.txt`: fails if any dependency has a known vulnerability (CVE).
    - `pytest -v --cov=payroll --cov-report=term-missing`: runs the full test suite and reports coverage (currently ~87% of `payroll.py`).
    - `needs: test` on the next job means any failed check stops the pipeline here.
-2. **deploy**: runs only if `test` passes and only on `main`. It publishes the `docs/` folder to GitHub Pages.
+2. **sonarqube**: runs only if `test` passes. Downloads the coverage report artifact and sends the code to SonarQube Cloud for static analysis (bugs, code smells, security hotspots, coverage trends). This job is advisory: it reports quality but does not block deployment. To make it a hard gate, add it to `deploy`'s `needs` list.
+3. **deploy**: runs only if `test` passes and only on `main`. It publishes the `docs/` folder to GitHub Pages.
 
 If any test fails, the deploy job is skipped and the live site keeps serving the last working version. That is the core CI/CD mechanic: broken code never reaches production.
 
@@ -63,7 +65,7 @@ The checks a pipeline gates on are not limited to tests. The same pattern common
 - **Secret scanning** (e.g., gitleaks): scans the full git history for accidentally committed API keys, passwords, or tokens.
 - **Dependency auditing** (e.g., pip-audit): fails on dependencies with known vulnerabilities. Included in this project's `test` job.
 - **Coverage reporting** (e.g., pytest-cov): measures what percentage of the code the tests exercise. Included in this project's `test` job.
-- **Static analysis** (e.g., SonarQube): detects bugs, code smells, duplication, and security hotspots. Requires an external SonarQube server plus `SONAR_TOKEN` and `SONAR_HOST_URL` secrets, so it is not wired up here.
+- **Static analysis** (e.g., SonarQube Cloud): detects bugs, code smells, duplication, and security hotspots. Wired into the `sonarqube` job; requires a free SonarCloud account, the `SONAR_TOKEN` repo secret, and project keys in `sonar-project.properties`.
 - **Linting and security linting** (e.g., ruff, bandit): static checks for style and insecure patterns. Both included in this project's `test` job.
 
 ## Types of testing used before deploying
